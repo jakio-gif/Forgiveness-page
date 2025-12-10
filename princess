@@ -1,0 +1,215 @@
+import React, { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { Heart, Undo2, Volume2, VolumeX } from "lucide-react";
+
+export default function ForgivenessPage() {
+  const [step, setStep] = useState(1);
+  const [hearts, setHearts] = useState(0);
+  const [final, setFinal] = useState(false);
+  const [audioOn, setAudioOn] = useState(true);
+  const [difficulty, setDifficulty] = useState("normal");
+  const [secretUnlocked, setSecretUnlocked] = useState(false);
+
+  const maxHearts = 5;
+
+  useEffect(() => {
+    // ensure hearts clamp
+    if (hearts > maxHearts) setHearts(maxHearts);
+  }, [hearts]);
+
+  function vibrate(ms = 40) {
+    if (typeof navigator !== "undefined" && (navigator as any).vibrate) (navigator as any).vibrate(ms);
+  }
+
+  const FallingHearts: React.FC = () => (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden z-0">
+      {[...Array(20)].map((_, i) => (
+        <motion.span
+          key={i}
+          className="absolute text-rose-400 opacity-70 select-none"
+          initial={{ x: Math.random() * (typeof window !== 'undefined' ? window.innerWidth : 800), y: -40, scale: Math.random() + 0.5 }}
+          animate={{ y: typeof window !== 'undefined' ? window.innerHeight + 40 : 700 }}
+          transition={{ duration: Math.random() * 4 + 4, repeat: Infinity, delay: Math.random() * 3 }}
+        >
+          ❤️
+        </motion.span>
+      ))}
+    </div>
+  );
+
+  function fillHeart() {
+    vibrate();
+    setHearts((prev) => {
+      const newVal = Math.min(prev + 1, maxHearts);
+      if (newVal === maxHearts) setSecretUnlocked(true);
+      return newVal;
+    });
+  }
+
+  function resetAll() {
+    setStep(1);
+    setHearts(0);
+    setFinal(false);
+    setSecretUnlocked(false);
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-pink-200 to-pink-400 bg-[url('https://i.imgur.com/BoN9kdC.png')] bg-cover bg-center flex items-center justify-center p-6 relative">
+      {/* Background audio (optional) */}
+      {audioOn && (
+        <audio autoPlay loop>
+          <source src="/right-my-wrongs-bryson-tiller.mp3" type="audio/mpeg" />
+        </audio>
+      )}
+
+      <FallingHearts />
+
+      <div className="relative w-full max-w-xl bg-pink-50/80 backdrop-blur-lg border border-pink-200 shadow-pink-300 rounded-2xl shadow-xl p-8 text-center z-10 overflow-hidden">
+        {/* Audio + Difficulty Controls */}
+        <div className="flex justify-between mb-6">
+          <button onClick={() => setAudioOn(!audioOn)} className="p-2 bg-white rounded-full shadow">
+            {audioOn ? <Volume2 size={22} /> : <VolumeX size={22} />}
+          </button>
+
+          <select
+            value={difficulty}
+            onChange={(e) => setDifficulty(e.target.value)}
+            className="px-3 py-2 rounded-xl shadow bg-white"
+          >
+            <option value="easy">Easy</option>
+            <option value="normal">Normal</option>
+            <option value="hard">Hard</option>
+          </select>
+        </div>
+
+        {/* Heart Meter */}
+        <div className="flex justify-center mb-4 gap-1">
+          {[...Array(maxHearts)].map((_, i) => (
+            <motion.span
+              key={i}
+              animate={{ scale: hearts > i ? 1.3 : 1 }}
+              className={`text-2xl ${hearts > i ? "text-pink-600" : "text-gray-300"}`}
+            >
+              ❤
+            </motion.span>
+          ))}
+        </div>
+
+        {/* Step 1 */}
+        {step === 1 && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <h1 className="text-3xl font-extrabold text-pink-900 mb-4">Forgiveness Request</h1>
+            <p className="text-pink-800 mb-6">I messed up by falling asleep when you told me not to — but I'm here making it right.</p>
+            <button
+              onClick={() => setStep(2)}
+              className="px-6 py-3 bg-pink-600 text-white rounded-xl shadow hover:bg-pink-700"
+            >
+              Next
+            </button>
+          </motion.div>
+        )}
+
+        {/* Step 2 – Fill Hearts */}
+        {step === 2 && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <h2 className="text-xl font-semibold mb-4">Fill the hearts</h2>
+            <p className="text-pink-800 mb-6">Tap the heart until the meter is full.</p>
+
+            <motion.button
+              onClick={() => {
+                fillHeart();
+                if (hearts + 1 >= maxHearts) setFinal(true);
+              }}
+              whileTap={{ scale: 0.85 }}
+              className="text-6xl select-none"
+              aria-label="Fill heart"
+            >
+              ❤️
+            </motion.button>
+
+            <div className="mt-6">
+              <button
+                onClick={resetAll}
+                className="px-4 py-2 bg-gray-100 rounded-lg shadow"
+              >
+                Reset
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Final Stage: show acknowledgement and ask to forgive */}
+        {final && step !== 99 && step !== 100 && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <motion.h2
+              initial={{ scale: 0.8 }}
+              animate={{ scale: 1 }}
+              transition={{ type: "spring", stiffness: 120 }}
+              className="text-3xl font-extrabold text-pink-900 mb-4"
+            >
+              I Recognize What I Did Wrong
+            </motion.h2>
+
+            <ul className="text-left text-pink-800 mb-6 space-y-2">
+              <li>• I fell asleep when you trusted me not to.</li>
+              <li>• I missed your calls.</li>
+              <li>• I made you feel unimportant and you never are.</li>
+            </ul>
+
+            <p className="text-pink-800 mb-4">You deserve better, and I'm showing you that I hear you clearly.</p>
+
+            <div className="flex justify-center gap-4 mt-6">
+              <button
+                onClick={() => setStep(99)}
+                className="px-6 py-3 bg-green-600 text-white rounded-xl shadow hover:bg-green-700"
+              >
+                Forgive Me
+              </button>
+
+              <button
+                onClick={() => setStep(100)}
+                className="px-6 py-3 bg-red-500 text-white rounded-xl shadow hover:bg-red-600"
+              >
+                Not Yet
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Forgiven */}
+        {step === 99 && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <h2 className="text-4xl font-extrabold text-green-600 mb-4">Forgiven ❤️</h2>
+            <p className="text-pink-800 mb-4">Thank you for giving me another chance. I won't mess it up again.</p>
+
+            <div className="mt-6">
+              <button
+                onClick={resetAll}
+                className="px-6 py-3 bg-gray-200 rounded-xl shadow hover:bg-gray-300 flex items-center gap-2 mx-auto"
+              >
+                <Undo2 size={16} /> Reset
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Not Yet */}
+        {step === 100 && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <h2 className="text-3xl font-bold text-red-600 mb-4">I Understand ❤️‍🩹</h2>
+            <p className="text-pink-800 mb-6">It's okay. I'll earn it. Take your time.</p>
+
+            <div className="mt-6">
+              <button
+                onClick={resetAll}
+                className="px-6 py-3 bg-gray-200 rounded-xl shadow hover:bg-gray-300 flex items-center gap-2 mx-auto"
+              >
+                <Undo2 size={16} /> Reset
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </div>
+    </div>
+  );
+}
